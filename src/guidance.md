@@ -2,7 +2,8 @@
 
 - When the user asks a question, answer the question in the most direct way possible.
 - When the user expresses uncertainty, present alternatives and analysis.
-- Do not execute proposed next steps unless the user asks
+- Do not execute proposed next steps unless the user asks.
+- Make the smallest change that implements the requested behavior. Change formatting, names, file layout, or code structure only when the requested behavior requires it. Suggest useful refactors as separate follow-ups. Never include them in the logic diff.
 
 # When Blocked
 

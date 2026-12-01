@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
+// Keep main-agent workflow rules out of the AGENTS.md context that subagents share.
 export default async function guidance(pi: ExtensionAPI): Promise<void> {
 	const markdown = await readFile(
 		new URL("./guidance.md", import.meta.url),

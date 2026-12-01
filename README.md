@@ -27,6 +27,14 @@ unrestricted shell user.
 The goal is disciplined autonomy: automate routine work while preserving user
 consent, clear boundaries, recoverability, and reviewable evidence.
 
+## Instruction scope
+
+[`src/guidance.md`](src/guidance.md) defines workflow rules for the main agent.
+[`src/guidance.ts`](src/guidance.ts) adds them as named system prompt sections.
+Subagents exclude that extension so they can follow their own role instructions
+without the main agent’s approval, delegation, and verification rules.
+Both load `AGENTS.md`, so keep only shared conventions there.
+
 ## Path policy
 
 `src/tools.ts` enforces agent guidance by blocking direct file-tool paths outside

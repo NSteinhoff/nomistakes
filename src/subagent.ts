@@ -145,6 +145,7 @@ const SubagentParams = Type.Object({
 // requires waiting for delegated execution to settle even when a tool ignores
 // its abort signal.
 const SUBAGENT_TIMEOUT_MS = 30 * 60 * 1000;
+// Subagents share AGENTS.md but use their own workflow rules.
 const MAIN_AGENT_EXTENSIONS = new Set([
 	"discussion.ts",
 	"guidance.ts",
