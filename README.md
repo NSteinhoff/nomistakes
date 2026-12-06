@@ -71,7 +71,9 @@ a user message. Implementation requires fresh authority.
 
 From the original checkout, use `/resume` and the threaded **All sessions**
 view to find worktree sessions under their parent, even if the parent had no
-conversation.
+conversation. Only sessions with worktree metadata offer `/worktree-update`.
+The command requires access to the parent checkout. `/worktree` is unavailable
+inside managed worktrees.
 
 The new checkout starts at a detached snapshot of tracked content and
 non-ignored untracked files. The source index stays unchanged. Snapshot symbolic

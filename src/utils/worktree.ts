@@ -167,6 +167,12 @@ function worktreeSlug(title: string): string {
 	);
 }
 
+export async function isManagedWorktree(cwd: string): Promise<boolean> {
+	if ((await lstatOrNull(WORKTREE_DIRECTORY)) === null) return false;
+	const directory = await realpath(WORKTREE_DIRECTORY);
+	return isWithin(directory, await realpath(cwd));
+}
+
 async function prepareDirectory(root: string, title: string): Promise<string> {
 	await mkdir(WORKTREE_DIRECTORY, { recursive: true });
 	const directory = await realpath(WORKTREE_DIRECTORY);
@@ -238,6 +244,10 @@ export async function createWorktree(
 		const sourceRoot = await realpath(
 			await gitOutput({ args: ["rev-parse", "--show-toplevel"], cwd }),
 		);
+
+		if (await isManagedWorktree(sourceRoot)) {
+			return { ok: false, error: "Cannot create a nested worktree session." };
+		}
 
 		await preparePatchDirectory(sourceRoot, true);
 		const entries = await readIncludes(sourceRoot);

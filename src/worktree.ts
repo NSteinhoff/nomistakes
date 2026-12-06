@@ -19,6 +19,7 @@ import {
 	createWorktreeMetadata,
 	exportWorktreePatch,
 	getWorktreeState,
+	isManagedWorktree,
 	updateWorktree,
 	WORKTREE_METADATA_TYPE,
 } from "./utils/worktree";
@@ -183,8 +184,10 @@ async function announceWorktreeUpdate(
 	);
 }
 
+type CommandOptions = Parameters<ExtensionAPI["registerCommand"]>[1];
+
 export default function worktree(pi: ExtensionAPI): void {
-	pi.on("session_start", (_event, ctx) => {
+	pi.on("session_start", async (_event, ctx) => {
 		const state = getWorktreeState(ctx.cwd, ctx.sessionManager.getEntries());
 
 		if (state.kind === "invalid") {
@@ -197,6 +200,19 @@ export default function worktree(pi: ExtensionAPI): void {
 				? ctx.ui.theme.fg("accent", "[🏗️ WORKTREE]")
 				: undefined,
 		);
+
+		if (state.kind !== "none") {
+			pi.registerCommand("worktree-update", updateCommand);
+			return;
+		}
+
+		// Leave storage errors to the command handler.
+		const insideManagedWorktree = await isManagedWorktree(ctx.cwd).catch(
+			() => false,
+		);
+		if (!insideManagedWorktree) {
+			pi.registerCommand("worktree", openCommand);
+		}
 	});
 
 	pi.on("agent_end", async (_event, ctx) => {
@@ -223,7 +239,7 @@ export default function worktree(pi: ExtensionAPI): void {
 		}
 	});
 
-	pi.registerCommand("worktree-update", {
+	const updateCommand: CommandOptions = {
 		description: "Replace this worktree with the current parent checkout",
 		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") {
@@ -279,9 +295,9 @@ export default function worktree(pi: ExtensionAPI): void {
 				);
 			}
 		},
-	});
+	};
 
-	pi.registerCommand("worktree", {
+	const openCommand: CommandOptions = {
 		description: "Open a new session in an isolated worktree",
 		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") {
@@ -350,5 +366,5 @@ export default function worktree(pi: ExtensionAPI): void {
 				}
 			}
 		},
-	});
+	};
 }
