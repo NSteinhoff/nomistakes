@@ -1,11 +1,18 @@
+import { basename } from "node:path";
 import type {
 	ExtensionAPI,
 	ExtensionCommandContext,
+	SessionEntry,
 } from "@earendil-works/pi-coding-agent";
-import { SessionManager } from "@earendil-works/pi-coding-agent";
+import {
+	buildSessionContext,
+	SessionManager,
+	sessionEntryToContextMessages,
+} from "@earendil-works/pi-coding-agent";
 import { errorMessage } from "./utils/error-message";
+import { lstatOrNull } from "./utils/fs";
 import { generateHandoff } from "./utils/handoff";
-import { flushSessionFile } from "./utils/session";
+import { deriveSessionName, flushSessionFile } from "./utils/session";
 import { createSnapshot, SNAPSHOT_RESET_EVENT } from "./utils/snapshot";
 import {
 	createWorktree,
@@ -18,6 +25,72 @@ import {
 
 const CONTEXT_TYPE = "worktree-prompt";
 const STATUS_ID = "worktree";
+const TRANSFER_OPTIONS = ["None", "Summary", "All"] as const;
+
+type WorktreeContext =
+	| { readonly kind: "none" }
+	| {
+			readonly kind: "summary";
+			readonly title: string;
+			readonly prompt: string;
+	  }
+	| { readonly kind: "all"; readonly branch: readonly SessionEntry[] };
+
+async function selectWorktreeContext(
+	ctx: ExtensionCommandContext,
+): Promise<WorktreeContext | null> {
+	const branch = ctx.sessionManager.getBranch();
+	const isConversation = (message: { readonly role: string }): boolean =>
+		message.role !== "system";
+	const hasHistory = branch.some((entry) =>
+		sessionEntryToContextMessages(entry).some(isConversation),
+	);
+	if (!hasHistory) return { kind: "none" };
+
+	const canSummarize =
+		buildSessionContext(branch).messages.some(isConversation);
+	const [none, summary, all] = TRANSFER_OPTIONS;
+	const choice = await ctx.ui.select(
+		"Transfer conversation?",
+		canSummarize ? [...TRANSFER_OPTIONS] : [none, all],
+	);
+	if (choice === none) return { kind: "none" };
+	if (choice === all) return { kind: "all", branch };
+	if (choice !== summary) return null;
+
+	if (!ctx.model) {
+		ctx.ui.notify("No model selected", "error");
+		return null;
+	}
+	const goal = (await ctx.ui.input("Goal for the worktree"))?.trim();
+	if (!goal) return null;
+
+	const generated = await generateHandoff(ctx, goal);
+	if (generated === null) return null;
+
+	const prompt = await ctx.ui.editor("Edit worktree prompt", generated.prompt);
+	return prompt === undefined
+		? null
+		: { kind: "summary", title: generated.title, prompt: prompt.trim() };
+}
+
+async function persistWorktreeParent(
+	session: SessionManager,
+	file: string,
+): Promise<void> {
+	if ((await lstatOrNull(file)) !== null) return;
+
+	const leaf = session.getLeafId();
+	await flushSessionFile(session, file);
+	// Adopt the file before the next append if the parent stays active.
+	session.setSessionFile(file);
+	if (leaf === null) session.resetLeaf();
+	else session.branch(leaf);
+
+	if (!session.getSessionName()) {
+		session.appendSessionInfo(deriveSessionName(basename(session.getCwd())));
+	}
+}
 
 async function openWorktreeSession(
 	pi: ExtensionAPI,
@@ -26,15 +99,31 @@ async function openWorktreeSession(
 		readonly root: string;
 		readonly parentRoot: string;
 		readonly baseCommit: string;
-		readonly title: string;
-		readonly prompt: string;
+		readonly parentSession: string;
+		readonly sessionDir: string | undefined;
+		readonly context: WorktreeContext;
 	},
 ): Promise<void> {
-	const session = SessionManager.create(options.root, undefined, {
-		parentSession: ctx.sessionManager.getSessionFile(),
+	const target = SessionManager.create(options.root, options.sessionDir, {
+		parentSession: options.parentSession,
 	});
+	const file = target.getSessionFile();
+	const header = target.getHeader();
+	if (file === undefined || header === null) {
+		throw new Error("No session file for the worktree.");
+	}
 
-	session.appendSessionInfo(options.title);
+	const { context } = options;
+	const session =
+		context.kind === "all"
+			? SessionManager.inMemory(options.root, undefined, [
+					header,
+					...context.branch,
+				])
+			: target;
+	session.appendSessionInfo(
+		context.kind === "summary" ? context.title : basename(options.root),
+	);
 	if (ctx.model) session.appendModelChange(ctx.model.provider, ctx.model.id);
 	session.appendThinkingLevelChange(pi.getThinkingLevel());
 
@@ -44,13 +133,10 @@ async function openWorktreeSession(
 		baseCommit: options.baseCommit,
 	});
 	session.appendCustomEntry(WORKTREE_METADATA_TYPE, metadata);
-	session.appendCustomMessageEntry(CONTEXT_TYPE, options.prompt, true);
-
-	// Custom context alone does not persist the session.
-	const file = await flushSessionFile(session);
-	if (file === undefined) {
-		throw new Error("No file path for the worktree session.");
+	if (context.kind === "summary") {
+		session.appendCustomMessageEntry(CONTEXT_TYPE, context.prompt, true);
 	}
+	await flushSessionFile(session, file);
 
 	const result = await ctx.switchSession(file, {
 		withSession: async (replacement) => {
@@ -196,7 +282,7 @@ export default function worktree(pi: ExtensionAPI): void {
 	});
 
 	pi.registerCommand("worktree", {
-		description: "Transfer context to a new session in an isolated worktree",
+		description: "Open a new session in an isolated worktree",
 		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("worktree requires interactive mode", "error");
@@ -208,32 +294,40 @@ export default function worktree(pi: ExtensionAPI): void {
 				return;
 			}
 
-			if (!ctx.model) {
-				ctx.ui.notify("No model selected", "error");
+			if (args.trim()) {
+				ctx.ui.notify("Usage: /worktree", "error");
+				return;
+			}
+			const session = ctx.sessionManager;
+			const parentSession = session.getSessionFile();
+			if (!(session instanceof SessionManager) || parentSession === undefined) {
+				ctx.ui.notify(
+					"Worktree sessions require a saved parent session.",
+					"error",
+				);
 				return;
 			}
 
-			const goal = args.trim();
-			if (!goal) {
-				ctx.ui.notify("Usage: /worktree <goal for new thread>", "error");
+			const context = await selectWorktreeContext(ctx);
+			if (context === null) return;
+			if (!ctx.isIdle()) {
+				ctx.ui.notify("Wait for the current turn to finish.", "error");
 				return;
 			}
 
-			const generated = await generateHandoff(ctx, goal);
-			if (generated === null) {
+			try {
+				await persistWorktreeParent(session, parentSession);
+			} catch (error) {
+				ctx.ui.notify(
+					`Cannot save parent session: ${errorMessage(error)}`,
+					"error",
+				);
 				return;
 			}
 
-			const prompt = await ctx.ui.editor(
-				"Edit worktree prompt",
-				generated.prompt,
-			);
-			if (prompt === undefined) {
-				ctx.ui.notify("Cancelled", "info");
-				return;
-			}
-
-			const result = await createWorktree(ctx.cwd, generated.title);
+			const title =
+				context.kind === "summary" ? context.title : basename(ctx.cwd);
+			const result = await createWorktree(ctx.cwd, title);
 			if (!result.ok) {
 				ctx.ui.notify(result.error, "error");
 				return;
@@ -242,8 +336,9 @@ export default function worktree(pi: ExtensionAPI): void {
 			try {
 				await openWorktreeSession(pi, ctx, {
 					...result,
-					title: generated.title,
-					prompt: prompt.trim(),
+					parentSession,
+					sessionDir: session.getCustomSessionDir(),
+					context,
 				});
 			} catch (error) {
 				const notice = `${errorMessage(error)}\nRetained worktree: ${result.root}`;

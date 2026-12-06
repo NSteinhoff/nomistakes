@@ -6,7 +6,8 @@
  * - Generation runs behind a cancellable loader; abort/failure yields null.
  * - Child sessions track the current session as parent.
  */
-import { writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
 import type { Api, Message, Model } from "@earendil-works/pi-ai";
 import type {
@@ -175,15 +176,24 @@ export async function editAndSeedChildSession(
 
 export async function flushSessionFile(
 	session: SessionManager,
-): Promise<string | undefined> {
-	const file = session.getSessionFile();
-	if (file === undefined) {
-		return undefined;
+	file: string,
+): Promise<void> {
+	const directory = dirname(file);
+	await mkdir(directory, { recursive: true });
+	const temporaryDirectory = await mkdtemp(join(directory, ".session-"));
+	try {
+		const temporary = join(temporaryDirectory, "session");
+		await writeFile(
+			temporary,
+			`${[session.getHeader(), ...session.getEntries()].map((entry) => JSON.stringify(entry)).join("\n")}\n`,
+		);
+		// Publish the complete session without replacing an existing file.
+		await link(temporary, file);
+	} finally {
+		await rm(temporaryDirectory, { recursive: true, force: true }).catch(
+			(error: unknown) => {
+				console.warn("Cannot remove temporary session directory:", error);
+			},
+		);
 	}
-	await writeFile(
-		file,
-		`${[session.getHeader(), ...session.getEntries()].map((entry) => JSON.stringify(entry)).join("\n")}\n`,
-		{ flag: "wx" },
-	);
-	return file;
 }

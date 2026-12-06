@@ -62,10 +62,16 @@ turn or changes the catalog.
 
 ## Worktree sessions
 
-Use `/worktree <goal>` to transfer context into a separate checkout in the same
-TUI. Review the prompt before the command creates the checkout. The new session
-stays idle until a user message arrives. Implementation requires fresh
-authority.
+Use `/worktree` to open a separate checkout in the same TUI. If the current
+session contains conversation history, choose **None** for an empty session,
+**Summary** to enter a goal and review the generated handoff, or **All** to
+copy the active conversation branch. **Summary** requires conversation context
+that the model can see. A fresh session skips the selector. The child waits for
+a user message. Implementation requires fresh authority.
+
+From the original checkout, use `/resume` and the threaded **All sessions**
+view to find worktree sessions under their parent, even if the parent had no
+conversation.
 
 The new checkout starts at a detached snapshot of tracked content and
 non-ignored untracked files. The source index stays unchanged. Snapshot symbolic
