@@ -463,7 +463,7 @@ async function validateWorktree(metadata: WorktreeMetadata): Promise<void> {
 export async function updateWorktree(
 	metadata: WorktreeMetadata,
 	onReplaced: (metadata: WorktreeMetadata) => void,
-): Promise<void> {
+): Promise<string | null> {
 	await validateWorktree(metadata);
 	const sparse = await runGit({
 		args: ["config", "--bool", "--get", "core.sparseCheckout"],
@@ -508,13 +508,13 @@ export async function updateWorktree(
 	const updated = { ...metadata, baseCommit: snapshot.snapshot.commit };
 	onReplaced(updated);
 	await copyIncludes(metadata.parentRoot, metadata.worktreeRoot, entries);
-	await exportWorktreePatch(updated);
+	return await exportWorktreePatch(updated);
 }
 
-/** Preserve the previous patch if capture or export fails. */
+/** Return null if no patch remains. Preserve the previous patch if capture or export fails. */
 export async function exportWorktreePatch(
 	metadata: WorktreeMetadata,
-): Promise<void> {
+): Promise<string | null> {
 	await validateWorktree(metadata);
 	await preparePatchDirectory(metadata.parentRoot, true);
 
@@ -561,5 +561,11 @@ export async function exportWorktreePatch(
 		);
 	}
 
+	if (patch.stdout.length === 0) {
+		await rm(metadata.patchPath, { force: true });
+		return null;
+	}
+
 	await writeFileAtomic(metadata.patchPath, patch.stdout);
+	return metadata.patchPath;
 }

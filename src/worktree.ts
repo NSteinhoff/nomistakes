@@ -228,8 +228,11 @@ export default function worktree(pi: ExtensionAPI): void {
 		}
 
 		try {
-			await exportWorktreePatch(state.metadata);
-			ctx.ui.notify(`Patch: ${state.metadata.patchPath}`, "info");
+			const patchPath = await exportWorktreePatch(state.metadata);
+			ctx.ui.notify(
+				patchPath === null ? "No worktree changes." : `Patch: ${patchPath}`,
+				"info",
+			);
 		} catch (error) {
 			const message = errorMessage(error);
 			ctx.ui.notify(
@@ -280,12 +283,14 @@ export default function worktree(pi: ExtensionAPI): void {
 				return;
 			}
 			try {
-				await updateWorktree(state.metadata, (metadata) => {
+				const patchPath = await updateWorktree(state.metadata, (metadata) => {
 					sessionManager.appendCustomEntry(WORKTREE_METADATA_TYPE, metadata);
 				});
 				await announceWorktreeUpdate(pi, ctx, state.metadata.worktreeRoot);
 				ctx.ui.notify(
-					`Worktree updated. Patch: ${state.metadata.patchPath}`,
+					patchPath === null
+						? "Worktree updated. No worktree changes."
+						: `Worktree updated. Patch: ${patchPath}`,
 					"info",
 				);
 			} catch (error) {
