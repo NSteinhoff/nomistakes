@@ -27,7 +27,7 @@
     "+find",
     "+ls",
     "+grep",
-    "+codemode"
+    "-codemode"
   ],
   "outputPad": 0,
   "notices": {
