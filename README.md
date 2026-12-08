@@ -46,6 +46,24 @@ checks apply below the session's working directory, so hidden ancestors do not
 require approval for ordinary files. Hidden paths inside the checkout still
 require approval unless an explicit exception permits access.
 
+## Experimental codemode
+
+Codemode is enabled as an experiment in the shared Pi settings. Use it to
+batch independent reads and filter large results. Keep direct tools visible
+so draft turns can inspect files and create patches without scripts.
+
+- Script calls follow the same tool and path checks as direct calls.
+  Discussion mode still requires authorization for file edits and still
+  permits tools such as `make`. Draft turns block codemode itself.
+- Scripts cannot call `ask`, `delegate`, `issues`, `make`, `git_index_track`,
+  or `prepare_commit`. The current subagent roles do not receive codemode.
+- Scripts can send data to classifier and image providers through the
+  session's credentials. These requests bypass the per-tool approval checks
+  and can incur charges. Use non-sensitive data for the experiment.
+- The transcript records a limited summary of nested calls, not each result.
+  Scripts can save data in the session or leave output in temporary files.
+  A script failure does not undo actions that already completed.
+
 ## Issue sessions
 
 Only the issue curator receives the catalog tool. The main agent and other

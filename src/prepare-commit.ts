@@ -25,6 +25,7 @@ const parameters = Type.Object({
 export default function prepareCommit(pi: ExtensionAPI): void {
 	pi.registerTool<typeof parameters, ToolDetails>({
 		name: "prepare_commit",
+		exposure: "model-only",
 		label: "Prepare Commit",
 		description:
 			"Submit a nonempty commit message to the precommit artifact in the Git directory.",

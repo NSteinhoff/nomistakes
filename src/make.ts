@@ -90,6 +90,7 @@ const parameters = Type.Object({
 export default function (pi: ExtensionAPI) {
 	pi.registerTool<typeof parameters, ToolDetails>({
 		name: "make",
+		exposure: "model-only",
 		label: "Make",
 		description: DESCRIPTION.join(" "),
 		parameters,

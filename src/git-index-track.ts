@@ -49,6 +49,7 @@ const DESCRIPTION = [
 export default function gitIndexTrack(pi: ExtensionAPI): void {
 	pi.registerTool<typeof parameters, ToolDetails>({
 		name: "git_index_track",
+		exposure: "model-only",
 		label: "Track Git Index Paths",
 		description: DESCRIPTION,
 		promptSnippet:
