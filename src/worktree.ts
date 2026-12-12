@@ -101,6 +101,7 @@ async function openWorktreeSession(
 		readonly parentRoot: string;
 		readonly baseCommit: string;
 		readonly parentSession: string;
+		readonly parentName: string | undefined;
 		readonly sessionDir: string | undefined;
 		readonly context: WorktreeContext;
 	},
@@ -122,9 +123,15 @@ async function openWorktreeSession(
 					...context.branch,
 				])
 			: target;
-	session.appendSessionInfo(
-		context.kind === "summary" ? context.title : basename(options.root),
-	);
+	const directoryName = basename(options.root);
+	let name = directoryName;
+	if (context.kind === "summary") {
+		name = context.title;
+	} else if (options.parentName) {
+		const suffix = directoryName.slice(directoryName.lastIndexOf("-") + 1);
+		name = `${options.parentName} · worktree ${suffix}`;
+	}
+	session.appendSessionInfo(name);
 	if (ctx.model) session.appendModelChange(ctx.model.provider, ctx.model.id);
 	session.appendThinkingLevelChange(pi.getThinkingLevel());
 
@@ -336,6 +343,7 @@ export default function worktree(pi: ExtensionAPI): void {
 				return;
 			}
 
+			const parentName = session.getSessionName();
 			try {
 				await persistWorktreeParent(session, parentSession);
 			} catch (error) {
@@ -358,6 +366,7 @@ export default function worktree(pi: ExtensionAPI): void {
 				await openWorktreeSession(pi, ctx, {
 					...result,
 					parentSession,
+					parentName,
 					sessionDir: session.getCustomSessionDir(),
 					context,
 				});
