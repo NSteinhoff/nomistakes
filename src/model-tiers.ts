@@ -14,7 +14,7 @@ const MODEL_TIERS = {
 	"openai-codex": {
 		fast: "gpt-6-luna",
 		smart: "gpt-6.2-sol",
-		ultra: "gpt-6.2-astra",
+		ultra: "gpt-6.3-astra",
 	},
 } as const;
 
