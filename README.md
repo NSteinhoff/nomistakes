@@ -48,9 +48,11 @@ require approval unless an explicit exception permits access.
 
 ## Experimental codemode
 
-Codemode is enabled as an experiment in the shared Pi settings. Use it to
-batch independent reads and filter large results. Keep direct tools visible
-so draft turns can inspect files and create patches without scripts.
+The shared Pi settings leave codemode inactive by default.
+
+If codemode is active, use it to batch independent reads and filter large
+results. Keep direct tools visible so draft turns can inspect files and create
+patches without scripts.
 
 - Script calls follow the same tool and path checks as direct calls.
   Discussion mode still requires authorization for file edits and still

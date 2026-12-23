@@ -1,4 +1,4 @@
-import { accessSync, constants, realpathSync, statSync } from "node:fs";
+import { lstatSync, realpathSync, statSync } from "node:fs";
 import { lstat, realpath } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -744,12 +744,39 @@ function resolveCheckedToolPath(
 	candidate: string,
 	cwd: string,
 ): string {
-	if (!BUILTIN_PATH_TOOLS.has(toolName)) {
-		return path.resolve(cwd, candidate);
-	}
+	if (!BUILTIN_PATH_TOOLS.has(toolName)) return path.resolve(cwd, candidate);
 
-	let normalized = candidate.replace(UNICODE_SPACES, " ");
-	if (normalized.startsWith("@")) normalized = normalized.slice(1);
+	const exact = resolveBuiltinPath(candidate, cwd);
+	if (toolName === "write") return exact;
+
+	// Match Pi's lookup order so the guard checks the path that the tool uses.
+	const paths = new Set(
+		builtinPathSpellings(candidate).map((spelling) =>
+			resolveBuiltinPath(spelling, cwd),
+		),
+	);
+	if (paths.size === 1) return exact;
+	for (const resolved of paths) {
+		try {
+			lstatSync(resolved);
+			return resolved;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") return resolved;
+		}
+	}
+	return exact;
+}
+
+function resolveBuiltinPath(spelling: string, cwd: string): string {
+	let normalized = spelling;
+	if (process.platform === "win32" && !normalized.includes("\\")) {
+		const drive = normalized.match(
+			/^\/(?:mnt\/|cygdrive\/)?([a-z])(?:\/(.*))?$/i,
+		);
+		if (drive?.[1]) {
+			normalized = `${drive[1].toUpperCase()}:\\${drive[2]?.replaceAll("/", "\\") ?? ""}`;
+		}
+	}
 	if (normalized === "~") {
 		normalized = homedir();
 	} else if (
@@ -757,29 +784,49 @@ function resolveCheckedToolPath(
 		(process.platform === "win32" && normalized.startsWith("~\\"))
 	) {
 		normalized = path.join(homedir(), normalized.slice(2));
+	} else if (normalized.startsWith("file://")) {
+		normalized = fileURLToPath(normalized);
 	}
-	if (/^file:\/\//.test(normalized)) normalized = fileURLToPath(normalized);
-	const resolved = path.resolve(cwd, normalized);
-	return toolName === "read" ? resolveReadFallback(resolved) : resolved;
+	return path.resolve(cwd, normalized);
 }
 
-// Match the built-in reader's fallback order before canonical path checks.
-function resolveReadFallback(resolved: string): string {
-	const nfdVariant = resolved.normalize("NFD");
-	const candidates = [
-		resolved,
-		resolved.replace(/ (AM|PM)\./gi, "\u202F$1."),
-		nfdVariant,
-		resolved.replace(/'/g, "\u2019"),
-		nfdVariant.replace(/'/g, "\u2019"),
-	];
-	for (const candidate of candidates) {
-		try {
-			accessSync(candidate, constants.F_OK);
-			return candidate;
-		} catch {}
+function builtinPathSpellings(spelling: string): string[] {
+	if (!spelling.startsWith("file://")) return spellingVariants(spelling);
+
+	const url = new URL(spelling);
+	const names = url.pathname.split("/");
+	let variants: string[][];
+	try {
+		variants = names.map((name) => spellingVariants(decodeURIComponent(name)));
+	} catch {
+		return [spelling];
 	}
-	return resolved;
+	const spellings = [spelling];
+	const formCount = variants[0]?.length ?? 0;
+	for (let index = 1; index < formCount; index++) {
+		if (variants.every((forms) => forms[index] === forms[0])) continue;
+		const variant = new URL(url);
+		variant.pathname = variants
+			.map((forms) =>
+				encodeURIComponent(forms[index] ?? "").replace(/%3A/g, ":"),
+			)
+			.join("/");
+		spellings.push(variant.href);
+	}
+	return spellings;
+}
+
+function spellingVariants(spelling: string): string[] {
+	return [spelling, spelling.replace(UNICODE_SPACES, " ")].flatMap((value) => {
+		const nfd = value.normalize("NFD");
+		return [
+			value,
+			value.replace(/ (AM|PM)\./gi, "\u202F$1."),
+			nfd,
+			value.replace(/'/g, "\u2019"),
+			nfd.replace(/'/g, "\u2019"),
+		];
+	});
 }
 
 function safeString(value: unknown): string {

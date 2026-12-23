@@ -110,11 +110,7 @@ interface SubagentResult {
 }
 
 type SubagentPhase =
-	| "starting"
-	| "running"
-	| "completed"
-	| "aborting"
-	| "failed";
+	"starting" | "running" | "completed" | "aborting" | "failed";
 
 interface SubagentToolDetails extends Partial<ExpandableOutputDetails> {
 	agent: string;
@@ -1058,8 +1054,7 @@ function failAgent(filePath: string, reason: string): never {
 }
 
 type ParseAgentToolsResult =
-	| { ok: true; tools: string[] | undefined }
-	| { ok: false; reason: string };
+	{ ok: true; tools: string[] | undefined } | { ok: false; reason: string };
 
 function parseAgentTools(
 	value: string | string[] | undefined,

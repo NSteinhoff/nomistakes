@@ -1,6 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "defaultProvider": "openai-codex",
   "defaultModel": "smart",
   "defaultThinkingLevel": "medium",
@@ -12,7 +12,6 @@
   "hideThinkingBlock": true,
   "quietStartup": "header",
   "collapseChangelog": false,
-  "enableInstallTelemetry": false,
   "treeFilterMode": "no-tools",
   "theme": "system",
   "tuiMode": "fullscreen",
