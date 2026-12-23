@@ -20,7 +20,7 @@ import {
 } from "./worktree";
 
 export const DRAFT_PREFIX = "Draft";
-export const DRAFT_SUFFIX = "Draft!";
+export const DRAFT_SUFFIX = "Draft it!";
 export const PATCH_TOOL = "create_patch";
 const MAX_FILES = 20;
 const MAX_EDITS = 100;

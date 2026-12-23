@@ -123,6 +123,7 @@ Applies to all output — chat replies, code comments, documentation. Exclude on
 
 - Gate every concern before you raise it. For a consequential defect, state in order: (1) Trigger — the concrete input, state, or call sequence that makes it occur. (2) Consequence — what breaks and how badly. Only then list details: location, mechanism, fix.
 - For a trivial local defect, such as a typo or wrong identifier, state only the correction. Omit trigger, consequence, mechanism, and surrounding explanation unless they disambiguate the correction.
+- For a localized issue, prefer a short excerpt of the affected code over a prose explanation of the mechanism. Include a small proposed diff if it clarifies the fix. For issues that span multiple locations, use excerpts only if they clarify the finding. Otherwise, cite the relevant locations and summarize the fix.
 - No trigger, no report. If you cannot name conditions that reach the failure, drop it.
 - Suppress issues precluded by construction: validated inputs, type-guaranteed invariants, unreachable branches, existing guards. A prevented failure is not an issue.
 - Do not restate a defensive check as if its absence were a live bug.

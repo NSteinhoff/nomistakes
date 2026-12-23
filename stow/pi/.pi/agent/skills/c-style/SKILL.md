@@ -16,6 +16,8 @@ description: >
 - Name boolean predicates with an `is_` prefix, for example `is_valid_key`. Verb
   idioms such as `starts_with / ends_with`, `contains / includes` are permitted
   exceptions.
+- Avoid long conditionals insided `if (...)`. Prefer assigning an appropriately named predicate first and then test `if (predicate)`.
+- Use `sizeof value` and `sizeof(Type)`
 - We use the Zig commenting convention with three types of comments:
   1. Normal comments: `// comment`
 
