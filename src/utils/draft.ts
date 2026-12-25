@@ -13,14 +13,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Type } from "typebox";
 import { formatGitFailure, gitOutput, runGit } from "./git";
+import { matchesPromptDirective } from "./prompt-directives";
 import {
 	PATCH_DIRECTORY,
 	preparePatchDirectory,
 	writeFileAtomic,
 } from "./worktree";
 
-export const DRAFT_PREFIX = "Draft";
-export const DRAFT_SUFFIX = "Draft it!";
+export const DRAFT_PREFIXES = ["Draft"] as const;
+export const DRAFT_SUFFIXES = ["Draft!", "Draft it!"] as const;
 export const PATCH_TOOL = "create_patch";
 const MAX_FILES = 20;
 const MAX_EDITS = 100;
@@ -67,14 +68,7 @@ export type PatchFile = {
 };
 
 export function isDraftPrompt(text: string): boolean {
-	const prompt = text.trim();
-	return (
-		prompt === DRAFT_PREFIX ||
-		prompt.startsWith(`${DRAFT_PREFIX} `) ||
-		prompt.startsWith(`${DRAFT_PREFIX}:`) ||
-		prompt.startsWith(`${DRAFT_PREFIX}\n`) ||
-		prompt.endsWith(DRAFT_SUFFIX)
-	);
+	return matchesPromptDirective(text, DRAFT_PREFIXES, DRAFT_SUFFIXES);
 }
 
 function replaceText(source: string, edits: PatchFile["edits"]): string {

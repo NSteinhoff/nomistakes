@@ -17,13 +17,14 @@ import {
 import { Key, Text } from "@earendil-works/pi-tui";
 import {
 	createDraftPatch,
-	DRAFT_PREFIX,
-	DRAFT_SUFFIX,
+	DRAFT_PREFIXES,
+	DRAFT_SUFFIXES,
 	isDraftPrompt,
 	PATCH_TOOL,
 	patchParameters,
 } from "./utils/draft";
 import { extractMessageText } from "./utils/message-text";
+import { matchesPromptDirective } from "./utils/prompt-directives";
 
 type DraftPatchDetails = {
 	readonly patch: string;
@@ -67,7 +68,13 @@ const DRAFT_TOOLS = new Set([
 	PATCH_TOOL,
 ]);
 const DRAFT_GUIDANCE = [
-	`A ${DRAFT_PREFIX} prefix or ${DRAFT_SUFFIX} suffix authorizes only a patch proposal for this turn.`,
+	"A draft prefix or suffix authorizes only a patch proposal for this turn.",
+	"Draft prefixes:",
+	...DRAFT_PREFIXES.map((prefix) => `- ${prefix}`),
+	"",
+	"Draft suffixes:",
+	...DRAFT_SUFFIXES.map((suffix) => `- ${suffix}`),
+	"",
 	`For a draft turn, inspect files and use ${PATCH_TOOL} to create the deliverable. Do not modify source files or the Git index.`,
 	"For a draft turn, do not run builds, tests, formatters, baseline checks, or delegation. Draft turns are not implementation turns and implementation verification rules do not apply.",
 	"For a draft turn, report only the patch path and a concise change summary. Do not add a verification notice.",
@@ -91,19 +98,11 @@ const DISCUSSION_GUIDANCE = [
 ].join("\n");
 
 function isImplementationTurn(text: string): boolean {
-	const prompt = text.trim();
-
-	if (
-		IMPLEMENTATION_TURN_PREFIXES.some((prefix) => prompt.startsWith(prefix))
-	) {
-		return true;
-	}
-
-	if (IMPLEMENTATION_TURN_SUFFIXES.some((suffix) => prompt.endsWith(suffix))) {
-		return true;
-	}
-
-	return false;
+	return matchesPromptDirective(
+		text,
+		IMPLEMENTATION_TURN_PREFIXES,
+		IMPLEMENTATION_TURN_SUFFIXES,
+	);
 }
 
 export default function discussionMode(pi: ExtensionAPI): void {
