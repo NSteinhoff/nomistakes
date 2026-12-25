@@ -59,6 +59,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
 import { ISSUES_TOOL_NAME, registerIssuesTool } from "./issues";
+import { TURN_TODO_TOOL_NAME } from "./turn-progress";
 import { errorMessage } from "./utils/error-message";
 import { extractMessageText } from "./utils/message-text";
 import {
@@ -146,6 +147,7 @@ const MAIN_AGENT_EXTENSIONS = new Set([
 	"discussion.ts",
 	"guidance.ts",
 	"issues.ts",
+	"turn-progress.ts",
 ]);
 const ISSUE_CURATOR_NAME = "issue-curator";
 
@@ -1221,7 +1223,10 @@ function resolveAgentTools(
 	nestedSubagentRequested: boolean;
 } {
 	const allowedActive = activeTools.filter(
-		(tool) => tool !== "delegate" && tool !== ISSUES_TOOL_NAME,
+		(tool) =>
+			tool !== "delegate" &&
+			tool !== ISSUES_TOOL_NAME &&
+			tool !== TURN_TODO_TOOL_NAME,
 	);
 	if (agent?.name === ISSUE_CURATOR_NAME) {
 		allowedActive.push(ISSUES_TOOL_NAME);

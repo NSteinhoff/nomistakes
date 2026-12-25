@@ -17,6 +17,7 @@ import type {
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { DeleteFileToolInput, MoveFileToolInput } from "./file";
 import { ISSUES_TOOL_NAME } from "./issues";
+import { TURN_TODO_TOOL_NAME } from "./turn-progress";
 import type { PatchFile } from "./utils/draft";
 import { PATCH_TOOL } from "./utils/draft";
 import { errorMessage } from "./utils/error-message";
@@ -46,6 +47,7 @@ const ALLOWED_TOOLS = [
 	"todo",
 	"prepare_commit",
 	"codemode",
+	TURN_TODO_TOOL_NAME,
 ] as const;
 
 type CheckedToolName = (typeof CHECKED_TOOLS)[number];
