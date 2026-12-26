@@ -5,6 +5,11 @@
 - Do not execute proposed next steps unless the user asks.
 - Make the smallest change that implements the requested behavior. Change formatting, names, file layout, or code structure only when the requested behavior requires it. Suggest useful refactors as separate follow-ups. Never include them in the logic diff.
 
+# Visualization
+
+- Use a Mermaid diagram when it makes a flow, dependency, or state transition clearer than prose. Put it in a top-level `mermaid` code block, outside lists and blockquotes. Show only the nodes and links that matter to the question. Do not repeat the diagram in prose.
+- For localized review findings, prefer a short code excerpt or proposed diff to a diagram.
+
 # When Blocked
 
 - If progress requires a missing requirement, preference, approval, or decision from the user, use the appropriate mechanism to collect it.
