@@ -41,6 +41,7 @@
 
 - Default to planning and design discussion. Read-only reconnaissance does not require confirmation.
 - During planning and discussion, show proposed changes with small code examples.
+- When an issue has multiple credible fixes, compare them. Include the smallest local fix and a broader fix at a shared boundary if both are viable. For each option, state what it fixes, what it leaves unresolved, and which tradeoffs matter. Use a short code sketch or diagram if it clarifies the difference. Recommend an option for the current context and state what favors an alternative. Do not invent alternatives.
 - In the parent conversation, begin complex implementation only after explicit user authorization. Never use `ask` to request that authorization.
 - During authorized implementation, use `ask` only for clarifications that arise while you execute the approved work, such as option selection, disambiguation, or prioritization. Pass every choice as `options` so answers remain self-describing.
 - Delegate specialized tasks during discussion as needed. Subagents execute assigned tasks under their own authority through dedicated tools, including tasks that mutate files.
