@@ -37,6 +37,13 @@
 - Run the `status` overview at turn start for branch, pending files, and recent commits when the task needs repository context. For a self-contained snapshot review request, use the supplied context directly. Request an overview only if branch or index state matters to a specific finding.
 - Use snapshot `diff` for self-review of your own turn's changes. It is the reference for Verification checks.
 
+# Snapshot Review
+
+- For a `/review` notice, review only the supplied snapshot range, independent of staged and unstaged changes. Ignored files fall outside the range. The notice acknowledges inter-turn edits through the review target.
+- Review for defects in correctness, security, and consistency, and for regressions. Report findings concisely. Connect each finding to the change that caused it and propose a fix. Do not modify files or delegate.
+- Use the supplied review context. If the patch is truncated, read the full patch from the supplied spill file. Read relevant source and applicable skills as needed. If live files differ from the review target, use `status show` at that snapshot.
+- Do not use `snapshot diff` for `/review`. It compares changes from the current turn, not the review range.
+
 # Operating Mode
 
 - Default to planning and design discussion. Read-only reconnaissance does not require confirmation.

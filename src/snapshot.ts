@@ -613,7 +613,6 @@ async function buildInterTurnNotice(
 	return lines.join("\n");
 }
 
-// Keep the review directive and its authoritative patch in one message.
 async function buildReviewNotice(
 	baseline: Snapshot | undefined,
 	current: Snapshot,
@@ -625,16 +624,10 @@ async function buildReviewNotice(
 	}
 
 	const lines = [
-		"Requested user-edit review: the Git-visible changes below accumulated since the last agent edit or review and are the review target.",
+		"/review: Review the changes in this snapshot range.",
 		`Repository: ${current.repoRoot}`,
-		`Review baseline:  ${baseline.commit}`,
-		`Current snapshot: ${current.commit}`,
-		"The supplied snapshot range is authoritative. It is independent of staged and unstaged changes. This request includes and acknowledges the inter-turn edits through the current snapshot. No separate acknowledgment is necessary.",
-		"Ignored files are outside snapshots and excluded.",
-		"Perform a defect review of these edits (correctness, regressions, security, and inconsistencies) and report findings concisely. This is read-only. Do not modify files. Do not delegate.",
-		"Connect each finding to the change that caused it and propose a fix. Prefer a short code excerpt or diff to a prose explanation for localized findings.",
-		"Use the supplied review context directly. Do not request a status overview unless branch or index state matters to a specific finding. Do not use snapshot diff, which compares changes from this turn rather than the review range.",
-		"If the patch is truncated, read the full patch from the supplied spill file. Read relevant source and applicable skills as needed. If live files differ from the review target, use status show at the current snapshot for the target content.",
+		`Review baseline: ${baseline.commit}`,
+		`Review target: ${current.commit}`,
 	];
 
 	if (baseline.tree === current.tree) {
