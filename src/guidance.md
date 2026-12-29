@@ -43,6 +43,7 @@
 - Review for defects in correctness, security, and consistency, and for regressions. Report findings concisely. Connect each finding to the change that caused it and propose a fix. Do not modify files or delegate.
 - Use the supplied review context. If the patch is truncated, read the full patch from the supplied spill file. Read relevant source and applicable skills as needed. If live files differ from the review target, use `status show` at that snapshot.
 - Do not use `snapshot diff` for `/review`. It compares changes from the current turn, not the review range.
+- Before claiming build failures, confirm by running the build.
 
 # Operating Mode
 

@@ -25,9 +25,29 @@ export default async function guidance(pi: ExtensionAPI): Promise<void> {
 		}
 	}
 
+	const guidanceSections = Array.from(
+		sections,
+		([name, lines]) => [name, lines.join("\n").trim()] as const,
+	);
+
 	pi.on("before_agent_start", async (event) => {
-		for (const [name, lines] of sections) {
-			event.systemPromptOptions.sections[name] = lines.join("\n").trim();
+		for (const [name, content] of guidanceSections) {
+			event.systemPromptOptions.sections[name] = content;
 		}
+	});
+
+	pi.registerCommand("system-prompt-preview", {
+		description: "Preview the system prompt with main-agent guidance",
+		handler: async (_args, ctx) => {
+			const prompt = ctx.getSystemPrompt();
+			const preview = ["System prompt preview"];
+			if (prompt) preview.push(prompt);
+			for (const [name, content] of guidanceSections) {
+				if (!content) continue;
+				const section = `<${name}>\n${content}\n</${name}>`;
+				if (!prompt.includes(section)) preview.push(section);
+			}
+			ctx.ui.notify(preview.join("\n\n"), "info");
+		},
 	});
 }
