@@ -10,6 +10,7 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import type {
 	AgentToolResult,
@@ -56,6 +57,7 @@ type MakeProcessOutcome = MakeProcessOutput &
 		| { readonly status: "start-failed"; readonly errorMessage: string }
 	);
 
+const MAKE_JOB_LIMIT = 4;
 const MAKE_TIMEOUT_SECONDS = 2 * 60;
 const MAKE_TIMEOUT_MS = MAKE_TIMEOUT_SECONDS * 1000;
 const PROCESS_KILL_GRACE_MS = 1000;
@@ -208,7 +210,8 @@ async function runMake(
 		let killEscalationTimeout: ReturnType<typeof setTimeout> | undefined;
 		let timeout: ReturnType<typeof setTimeout> | undefined;
 
-		const args = ["-f", path];
+		const jobs = Math.min(availableParallelism(), MAKE_JOB_LIMIT);
+		const args = ["-f", path, "-j", String(jobs)];
 		if (forceRebuild) {
 			args.push("-B");
 		}
