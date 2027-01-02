@@ -71,7 +71,7 @@ const parameters = Type.Object({
 	target: Type.Optional(
 		Type.String({
 			description:
-				"Make target (for example help, check, test). Omit for default. Use help first.",
+				"Space-separated Make targets (for example 'build test'). Omit for the default target. Use 'help' alone to list targets.",
 		}),
 	),
 	timeoutSeconds: Type.Optional(
@@ -145,41 +145,44 @@ const execute = async (
 	signal?: AbortSignal,
 ): Promise<AgentToolResult<ToolDetails>> => {
 	const worktree = ctx.cwd;
-	const target = params.target?.trim();
+	const targets: readonly string[] = params.target?.match(/\S+/g) ?? [];
 	const timeoutMs = params.timeoutSeconds
 		? secondsToMilliseconds(params.timeoutSeconds)
 		: MAKE_TIMEOUT_MS;
-	const wantsHelp = target === "help";
 	const makefile = await getMakefileTargets(worktree);
 
 	if (!makefile || makefile.targets.length === 0) {
 		throw boundedMakeError("No Makefile targets!");
 	}
 
-	const targetAvailableOrDefault = target
-		? wantsHelp || makefile.targets.some((t) => t.name === target)
-		: true;
+	const availableTargets = new Set(
+		makefile.targets.map((target) => target.name),
+	);
+	const invalidTargets = targets.filter(
+		(target) => target !== "help" && !availableTargets.has(target),
+	);
+	if (invalidTargets.length > 0) {
+		const names = invalidTargets.map((target) => JSON.stringify(target));
+		throw boundedMakeError(
+			`Unavailable make targets: ${names.join(", ")}\n\n${formatHelp(makefile.targets)}`,
+		);
+	}
 
-	if (wantsHelp || !targetAvailableOrDefault) {
-		const hasHelpTarget = makefile.targets.some((item) => item.name === "help");
-		const helpText = hasHelpTarget
+	if (targets.includes("help")) {
+		if (targets.length !== 1) {
+			throw boundedMakeError("Use 'help' without other targets.");
+		}
+		const helpText = availableTargets.has("help")
 			? requireMakeSuccess(
-					await runMake(makefile.path, "help", worktree, timeoutMs, signal),
+					await runMake(makefile.path, targets, worktree, timeoutMs, signal),
 				)
 			: formatHelp(makefile.targets);
-
-		if (!targetAvailableOrDefault) {
-			throw boundedMakeError(
-				`Error: Target '${target}' not available!\n\n${helpText}`,
-			);
-		}
-
 		return textResult(helpText);
 	}
 
 	const outcome = await runMake(
 		makefile.path,
-		target,
+		targets,
 		worktree,
 		timeoutMs,
 		signal,
@@ -192,7 +195,7 @@ const execute = async (
 
 async function runMake(
 	path: string,
-	target: string | undefined,
+	targets: readonly string[],
 	cwd: string,
 	timeoutMs: number,
 	signal?: AbortSignal,
@@ -215,8 +218,8 @@ async function runMake(
 		if (forceRebuild) {
 			args.push("-B");
 		}
-		if (target) {
-			args.push(target);
+		if (targets.length > 0) {
+			args.push("--", ...targets);
 		}
 
 		const proc = spawn("make", args, {
