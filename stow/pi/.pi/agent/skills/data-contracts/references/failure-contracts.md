@@ -35,6 +35,12 @@ Do not mistake a preflight check for a guarantee. Files, permissions, quotas, ne
 
 Distinguish an internal invariant violation from an expected external failure. Use assertions for programmer errors according to project policy, not as a replacement for input rejection or operational failure signals. Report fatal failures at an explicit boundary with useful diagnostics.
 
+## Retry and poll limits
+
+Set an explicit limit on retry and poll loops. Name the limit for the unit the loop counts, such as `step_limit` or `retry_limit`. Derive the limit from input or output size only if the operation guarantees that the size bounds the iteration count.
+
+After the loop, check that the expected condition occurred. Assert it if success is an invariant or a test expectation. If exhaustion is an expected operational outcome, report it as an explicit failure.
+
 ## Diagnostics and batches
 
 Use a collection of diagnostics when independent batch items can continue after a failure. Stop dependent work when its prerequisites fail. Do not continue a transaction solely to collect more errors.

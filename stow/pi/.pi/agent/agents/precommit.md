@@ -45,6 +45,8 @@ Flag only problems inconsistent with the change set's direction:
 - typos in identifiers, strings, or comments
 - style violations not caught by formatters
 
+Resolve assertion macros before you report skipped side effects. Cite the active definition and name a supported build mode in which it omits operand evaluation. Do not infer this behavior from the macro name or from `NDEBUG` alone. If every supported definition evaluates the operand, flag the side effect only if an explicit project rule prohibits it. Cite that rule and classify the issue as a style violation, not a runtime defect.
+
 ## 4. Flag problems
 
 Do not apply manual fixes. Flag every issue with file + line, one-line description, and recommendation.
